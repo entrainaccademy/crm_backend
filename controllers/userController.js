@@ -50,13 +50,28 @@ export const getLeaderboard = async (req, res) => {
       role: { $in: ["Team Lead", "Sales Executive"] },
       leaderboardVisible: { $ne: false },
     }).select("name short target role status leaderboardVisible");
-    const totals = await Lead.aggregate([
-      { $match: { assigned: { $in: users.map((user) => user.name) }, status: { $in: ["Converted", "Won", "Sale"] } } },
-      { $addFields: { conversionDate: { $ifNull: ["$convertedAt", "$updatedAt"] } } },
-      ...(start || end ? [{ $match: { conversionDate: { ...(start ? { $gte: start } : {}), ...(end ? { $lte: end } : {}) } } }] : []),
-      { $group: { _id: "$assigned", sales: { $sum: "$saleAmount" }, conversions: { $sum: 1 } } },
-    ]);
-    const byName = new Map(totals.map((entry) => [entry._id, entry]));
+    const leads = await Lead.find({
+      assigned: { $in: users.map((user) => user.name) },
+      status: { $in: ["Converted", "Won", "Sale"] },
+    }).select("assigned status saleAmount convertedAt saleAt updatedAt activities").lean();
+    const withinRange = (value) => {
+      const date = value ? new Date(value) : null;
+      return Boolean(date && !Number.isNaN(date.getTime()) && (!start || date >= start) && (!end || date <= end));
+    };
+    const byName = new Map(users.map((user) => [user.name, { sales: 0, conversions: 0 }]));
+    for (const lead of leads) {
+      const totals = byName.get(lead.assigned);
+      if (!totals) continue;
+      if (withinRange(lead.convertedAt || lead.updatedAt)) totals.conversions += 1;
+      if (lead.status !== "Sale") continue;
+      const activity = lead.activities?.find((entry) =>
+        entry.type === "status_change" && / to Sale$/.test(entry.text || "")
+      );
+      const activityDate = activity?.time && !Number.isNaN(new Date(activity.time).getTime()) ? new Date(activity.time) : null;
+      if (withinRange(lead.saleAt || activityDate || lead.convertedAt || lead.updatedAt)) {
+        totals.sales += Number(lead.saleAmount) || 0;
+      }
+    }
     const ranked = users.map((user) => ({
       ...user.toObject(),
       sales: byName.get(user.name)?.sales || 0,

@@ -69,6 +69,7 @@ const leadSchema = new mongoose.Schema(
       index: true,
     },
     convertedAt: { type: Date, default: null },
+    saleAt: { type: Date, default: null },
     priority: {
       type: String,
       enum: ["", "Cool", "Cold", "Warm", "Hot", "High", "Medium", "Low"],
