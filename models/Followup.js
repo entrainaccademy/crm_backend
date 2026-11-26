@@ -40,6 +40,8 @@ followupSchema.virtual("id").get(function () {
   return this._id.toString();
 });
 
+followupSchema.index({ assigned: 1, completed: 1, date: 1 });
+
 const Followup = mongoose.model("Followup", followupSchema);
 
 export default Followup;

@@ -15,6 +15,8 @@ export const getFollowups = async (req, res) => {
       completed,
       type,
       sort = "-createdAt",
+      page,
+      limit,
     } = req.query;
 
     const query = {};
@@ -35,11 +37,16 @@ export const getFollowups = async (req, res) => {
     if (completed !== undefined) query.completed = completed === "true";
 
     applyAssignmentScope(req.user, query);
-    const followups = await Followup.find(query).sort(sort);
+    const pageNumber = Math.max(1, Number.parseInt(page, 10) || 1);
+    const pageSize = Math.min(250, Math.max(1, Number.parseInt(limit, 10) || 50));
+    const followupsQuery = Followup.find(query).sort(sort);
+    if (page !== undefined || limit !== undefined) followupsQuery.skip((pageNumber - 1) * pageSize).limit(pageSize);
+    const followups = await followupsQuery;
 
     res.json({
       success: true,
       count: followups.length,
+      ...(page !== undefined || limit !== undefined ? { total: await Followup.countDocuments(query), page: pageNumber, limit: pageSize } : {}),
       data: followups,
     });
   } catch (error) {

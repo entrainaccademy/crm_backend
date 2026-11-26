@@ -94,6 +94,8 @@ leadSchema.index(
   { phoneKey: 1 },
   { unique: true, partialFilterExpression: { phoneKey: { $type: "string" } } },
 );
+leadSchema.index({ assigned: 1, createdAt: -1 });
+leadSchema.index({ assigned: 1, status: 1, saleAt: -1 });
 
 // Virtual id matching frontend `id`
 leadSchema.virtual("id").get(function () {

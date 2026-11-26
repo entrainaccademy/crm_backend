@@ -300,24 +300,19 @@ export const updateLead = async (req, res) => {
       new: true,
       runValidators: true,
     });
-    await Followup.updateMany(
-      { leadId: oldLead.customId },
-      { $set: {
-        name: lead.name,
-        phone: lead.phone,
-        whatsapp: lead.whatsapp,
-        email: lead.email,
-        location: lead.location,
-        service: lead.service,
-        source: lead.source,
-        assigned: lead.assigned,
-        priority: lead.priority,
-      } },
-    );
-    await ensureLeadFollowup(lead, { date: oldLead.date, time: oldLead.time });
-    if (oldLead.date && !lead.date) {
-      await refreshLeadNextFollowup(lead.customId);
-      lead = await Lead.findOne(query);
+    const followupFields = ["name", "phone", "whatsapp", "email", "location", "service", "source", "assigned", "priority"];
+    if (followupFields.some((field) => String(oldLead[field] ?? "") !== String(lead[field] ?? ""))) {
+      await Followup.updateMany(
+        { leadId: oldLead.customId },
+        { $set: Object.fromEntries(followupFields.map((field) => [field, lead[field]])) },
+      );
+    }
+    if (oldLead.date !== lead.date || oldLead.time !== lead.time) {
+      await ensureLeadFollowup(lead, { date: oldLead.date, time: oldLead.time });
+      if (oldLead.date && !lead.date) {
+        await refreshLeadNextFollowup(lead.customId);
+        lead = await Lead.findOne(query);
+      }
     }
     if (lead.assigned !== oldLead.assigned) {
       await notifyAssigneeSafely([lead], lead.assigned, req.user);

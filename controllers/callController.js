@@ -49,7 +49,7 @@ function parseDurationToSeconds(durationStr) {
 // @access  Private
 export const getCalls = async (req, res) => {
   try {
-    const { search, status, direction, assigned } = req.query;
+    const { search, status, direction, assigned, page, limit } = req.query;
     const query = {};
 
     if (search) {
@@ -73,7 +73,11 @@ export const getCalls = async (req, res) => {
       ];
     }
 
-    const calls = await Call.find(query).sort("-createdAt");
+    const pageNumber = Math.max(1, Number.parseInt(page, 10) || 1);
+    const pageSize = Math.min(250, Math.max(1, Number.parseInt(limit, 10) || 50));
+    const callsQuery = Call.find(query).sort("-createdAt");
+    if (page !== undefined || limit !== undefined) callsQuery.skip((pageNumber - 1) * pageSize).limit(pageSize);
+    const calls = await callsQuery;
 
     // Clean any legacy [object Object] in response on-the-fly
     const cleanedCalls = calls.map((c) => {
@@ -87,6 +91,7 @@ export const getCalls = async (req, res) => {
     res.json({
       success: true,
       count: cleanedCalls.length,
+      ...(page !== undefined || limit !== undefined ? { total: await Call.countDocuments(query), page: pageNumber, limit: pageSize } : {}),
       data: cleanedCalls,
     });
   } catch (error) {

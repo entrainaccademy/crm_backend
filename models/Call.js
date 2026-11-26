@@ -88,6 +88,8 @@ callSchema.virtual("id").get(function () {
   return this._id?.toString();
 });
 
+callSchema.index({ assigned: 1, createdAt: -1 });
+
 const Call = mongoose.model("Call", callSchema);
 
 export default Call;
