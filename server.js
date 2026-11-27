@@ -17,6 +17,7 @@ import taskRoutes from "./routes/taskRoutes.js";
 import courseRoutes from "./routes/courseRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import culinaryIntegrationRoutes from "./routes/culinaryIntegrationRoutes.js";
 
 // Middleware
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
@@ -83,6 +84,7 @@ app.get("/api/health", (req, res) => {
 
 // API Routes
 app.use("/api/auth", authRoutes);
+app.use("/api/integrations/culinary", culinaryIntegrationRoutes);
 app.use("/api/telephony", telephonyRoutes);
 app.use("/api/leads", protect, leadRoutes);
 app.use("/api/followups", protect, followupRoutes);

@@ -82,6 +82,7 @@ const leadSchema = new mongoose.Schema(
     time: { type: String, default: "" },
     notes: [noteSchema],
     activities: [activitySchema],
+    externalEnquiryKeys: { type: [String], default: [] },
   },
   {
     timestamps: true,
