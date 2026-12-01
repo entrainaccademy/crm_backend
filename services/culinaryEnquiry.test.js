@@ -18,7 +18,7 @@ test("maps an enquiry without changing its course or message", () => {
   assert.equal(item.phoneKey, "+918433056857");
   assert.equal(item.course, row.course);
   assert.match(culinaryEnquiryNote(item), /Interested in the course/);
-  assert.match(culinaryEnquiryNote(item), /Meerut/);
+  assert.doesNotMatch(culinaryEnquiryNote(item), /Meerut|Course:|Form source/);
 });
 
 test("rejects incomplete rows before CRM writes", () => {

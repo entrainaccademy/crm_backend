@@ -36,7 +36,8 @@ const importOne = async (input, assignee) => {
   );
   if (receipt.status === "imported") return { sourceKey: item.sourceKey, result: "already-imported" };
 
-  const note = { text: culinaryEnquiryNote(item), author: "Culinary website", createdAt: item.submittedAt };
+  const noteText = culinaryEnquiryNote(item);
+  const note = noteText ? { text: noteText, author: "Culinary website", createdAt: item.submittedAt } : null;
   const activity = { text: "Culinary website enquiry received", time: item.submittedAt.toLocaleString("en-US"), type: "action" };
   let lead = await findMatchingLead(item.phoneKey);
   let created = false;
@@ -52,7 +53,7 @@ const importOne = async (input, assignee) => {
           assigned: assignee.name, status: "", priority: "",
           created: item.submittedAt.toISOString().slice(0, 10),
           createdAt: item.submittedAt, updatedAt: item.submittedAt,
-          notes: [note], activities: [activity], externalEnquiryKeys: [item.sourceKey],
+          notes: note ? [note] : [], activities: [activity], externalEnquiryKeys: [item.sourceKey],
         });
         created = true;
       } catch (error) {
@@ -68,7 +69,7 @@ const importOne = async (input, assignee) => {
   if (!alreadyLinked) {
     await Lead.updateOne(
       { _id: lead._id, externalEnquiryKeys: { $ne: item.sourceKey } },
-      { $addToSet: { externalEnquiryKeys: item.sourceKey }, $push: { notes: note, activities: activity } },
+      { $addToSet: { externalEnquiryKeys: item.sourceKey }, $push: { ...(note && { notes: note }), activities: activity } },
     );
   }
   await ExternalEnquiry.updateOne({ sourceKey: item.sourceKey }, { $set: { status: "imported", leadRef: lead._id } });

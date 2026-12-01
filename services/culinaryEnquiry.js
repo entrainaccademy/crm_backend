@@ -19,10 +19,5 @@ export const normalizeCulinaryEnquiry = (input) => {
   return { sourceKey, name, phone: phoneKey, phoneKey, course, location, message, source, submittedAt };
 };
 
-export const culinaryEnquiryNote = (item) => [
-  `Culinary website enquiry (${item.submittedAt.toISOString()})`,
-  `Course: ${item.course}`,
-  item.location ? `Location: ${item.location}` : "",
-  item.source ? `Form source: ${item.source}` : "",
-  item.message ? `Message: ${item.message}` : "",
-].filter(Boolean).join("\n");
+// Course, location and source already have their own lead fields; the note is just the customer's message.
+export const culinaryEnquiryNote = (item) => item.message;
